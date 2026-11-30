@@ -27,6 +27,7 @@
     <a class="btn btn-primary" target="_blank" rel="noopener"
        href="https://colab.research.google.com/github/dhvl1992/sipcalc/blob/main/momentum/scanner.ipynb">Run scanner in Colab</a>
     <a class="btn" id="sheetBtn" target="_blank" rel="noopener" hidden>Open my Sheet</a>
+    <input class="input" id="sheetIn" placeholder="Paste your Google Sheet link (saved on this phone)" hidden>
   </div>
 
   <div class="card">
@@ -44,15 +45,23 @@
     <div class="row"><span>Max drawdown</span><span>−20 to −30%</span></div>
   </div>
 
-  <p class="note">Dashboard (expected vs actual) comes in Step 4. Numbers mean little before 30 trades.</p>
+  <p class="note">Dashboard on this page comes in Step 4. For now it is in the Sheet (Dashboard tab). Numbers mean little before 30 trades.</p>
 </div>
 <script>
 // Step 4 will read the published Dashboard tab of the Sheet here.
 // Sheet link is saved on this phone only (no secrets in the repo).
-try {
-  const url = localStorage.getItem("momentum.sheetUrl");
-  if (url) { const b = document.getElementById("sheetBtn"); b.href = url; b.hidden = false; }
-} catch (e) {}
+const sheetBtn = document.getElementById("sheetBtn"), sheetIn = document.getElementById("sheetIn");
+function showSheet() {
+  let url = ""; try { url = localStorage.getItem("momentum.sheetUrl") || ""; } catch (e) {}
+  if (url) { sheetBtn.href = url; sheetBtn.hidden = false; sheetIn.hidden = true; }
+  else { sheetBtn.hidden = true; sheetIn.hidden = false; }
+}
+sheetIn.addEventListener("change", () => {
+  const v = sheetIn.value.trim();
+  if (v.startsWith("https://docs.google.com/spreadsheets/")) { try { localStorage.setItem("momentum.sheetUrl", v); } catch (e) {} showSheet(); }
+  else sheetIn.value = "";
+});
+showSheet();
 </script>
 <script src="/topbar.js"></script>
 </body>
