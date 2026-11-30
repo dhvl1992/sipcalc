@@ -1,6 +1,14 @@
-# sipcalc
+# sipcalc → "Investing"
 
-Monthly ETF SIP splitter, holdings tracker and risk check. Live at `dhvl1992.github.io/sipcalc/`.
+Live at `dhvl1992.github.io/sipcalc/` (repo name kept so old links keep working).
+
+- `/` – chooser: **ETF SIP** or **Momentum Investing**
+- `etf/` – the ETF SIP app (below)
+- `momentum/` – multi-year breakout strategy: Colab scanner + Google Sheet trade log + dashboard
+
+## ETF SIP (`etf/`)
+
+Monthly ETF SIP splitter, holdings tracker and risk check.
 
 - **This month** – split the SIP by target %, or "Fill the gaps" (new money goes to what is below target, nothing sold).
 - **Holdings** – qty + avg price per ETF, value, gain/loss, mix vs target, drift warnings. Saved only on your phone (use Save backup).
