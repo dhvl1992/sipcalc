@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum · Investing</title>
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#fafafa">
+<link rel="stylesheet" href="/theme.css">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+  .row{display:flex; justify-content:space-between; gap:var(--s2); padding:6px 0}
+  .row span:first-child{color:var(--muted)}
+  .card h2{font-size:var(--fs-sm); font-weight:500; color:var(--muted); margin:0 0 var(--s2)}
+  .actions{display:flex; flex-direction:column; gap:var(--s1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">‹ Investing</a>
+  <h1 class="title">Momentum Investing</h1>
+  <p class="sub">Run the scanner in Colab each evening. Trades live in your Google Sheet.</p>
+
+  <div class="card actions">
+    <!-- Step 2 adds momentum/scanner.ipynb; Colab opens it straight from this repo -->
+    <a class="btn btn-primary" target="_blank" rel="noopener"
+       href="https://colab.research.google.com/github/dhvl1992/sipcalc/blob/main/momentum/scanner.ipynb">Run scanner in Colab</a>
+    <a class="btn" id="sheetBtn" target="_blank" rel="noopener" hidden>Open my Sheet</a>
+  </div>
+
+  <div class="card">
+    <h2>Plan</h2>
+    <div class="row"><span>Capital</span><span>₹2,40,000</span></div>
+    <div class="row"><span>Per position</span><span>₹24,000 (max 10)</span></div>
+    <div class="row"><span>Idle cash</span><span>LIQUIDBEES</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Expected (from backtest, before tax)</h2>
+    <div class="row"><span>CAGR, realistic</span><span>13–16%</span></div>
+    <div class="row"><span>Win rate</span><span>25–35%</span></div>
+    <div class="row"><span>Avg win / avg loss</span><span>≈ +100% / −11%</span></div>
+    <div class="row"><span>Max drawdown</span><span>−20 to −30%</span></div>
+  </div>
+
+  <p class="note">Dashboard (expected vs actual) comes in Step 4. Numbers mean little before 30 trades.</p>
+</div>
+<script>
+// Step 4 will read the published Dashboard tab of the Sheet here.
+// Sheet link is saved on this phone only (no secrets in the repo).
+try {
+  const url = localStorage.getItem("momentum.sheetUrl");
+  if (url) { const b = document.getElementById("sheetBtn"); b.href = url; b.hidden = false; }
+} catch (e) {}
+</script>
+<script src="/topbar.js"></script>
+</body>
+</html>
