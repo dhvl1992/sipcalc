@@ -41,6 +41,13 @@ for attempt in range(1, 5):
 else:
     sys.exit("Download failed. Old market.json is kept.")
 
+# Market not closed yet (a late/early backup run, e.g. 07:17 IST starting at 09:19) -> Yahoo's row for
+# today is a half-day live price, not a close. Drop it; the evening run writes the real close.
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30)); now = dt.datetime.now(IST)
+if raw.index[-1].date() == now.date() and now.hour * 60 + now.minute < 15 * 60 + 45:
+    raw = raw.iloc[:-1]
+    print(f"Market not closed yet ({now:%H:%M} IST) -> ignoring today's half-day prices")
+
 close = raw["Close"]          # real traded price  -> holdings value
 adj   = raw["Adj Close"]      # includes dividends -> risk
 

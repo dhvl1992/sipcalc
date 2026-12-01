@@ -94,7 +94,9 @@
         <p class="msg" style="margin:var(--s2) 0 0">SL, P&amp;L and actions update at the next scan (7 PM), or tap ↻ Refresh.</p>
       </div>
 
-      <div class="card"><h2>All trades</h2><div id="history"></div></div>
+      <div class="card"><h2>All trades</h2><div id="history"></div>
+        <button class="btn" id="backup" type="button">Download backup (CSV)</button>
+        <p class="msg" style="margin:var(--s1) 0 0">Free Supabase has no automatic backups. Download one now and then.</p></div>
       <div id="closed"></div>
     </section>
 
@@ -313,6 +315,18 @@ $("form").addEventListener("submit", async e => {
   $("fStock").value = $("fQty").value = $("fPrice").value = $("fNote").value = "";
   await loadTrades();
   autoScan();
+});
+
+// Backup: every trade as a CSV file (opens in Excel / Google Sheets)
+$("backup").addEventListener("click", () => {
+  if (!trades.length) return alert("No trades to back up yet.");
+  const cols = ["trade_date", "stock", "side", "qty", "price", "mode", "note", "created_at"];
+  const cell = v => /[",\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? "");
+  const csv = [cols.join(","), ...[...trades].reverse().map(t => cols.map(c => cell(t[c])).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `momentum-trades-${todayIso()}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
 // ================= 5. Dashboard =================
