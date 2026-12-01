@@ -1,0 +1,66 @@
+name: Momentum scan
+
+# Runs momentum/scanner.ipynb (same file you use in Colab) and saves the
+# results to data/momentum/scan.json for the Momentum page.
+# The notebook drops today's candle if the run starts before 15:45 IST,
+# so a late or early run never uses half-day prices.
+
+on:
+  schedule:
+    - cron: "37 13 * * 1-5"     # 19:07 IST, Mon-Fri (after NSE close)
+    - cron: "7 16 * * 1-5"      # 21:37 IST, backup
+  workflow_dispatch:            # manual "Run workflow" / Refresh button
+  push:
+    paths:                      # re-run when the scanner itself changes
+      - momentum/scanner.ipynb
+      - .github/workflows/momentum-scan.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: momentum-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install --quiet yfinance pandas numpy requests nbconvert ipykernel
+
+      - name: Run scanner notebook
+        run: |
+          jupyter nbconvert --to notebook --execute momentum/scanner.ipynb \
+            --output /tmp/scanner-run.ipynb --ExecutePreprocessor.timeout=1500
+          # print every cell's text output into the log (for debugging)
+          python - <<'PY'
+          import json
+          nb = json.load(open("/tmp/scanner-run.ipynb"))
+          for c in nb["cells"]:
+              for o in c.get("outputs", []):
+                  if o.get("name") == "stdout": print("".join(o["text"]), end="")
+          PY
+
+      - name: Commit results if changed
+        run: |
+          git config user.name  "momentum-bot"
+          git config user.email "actions@users.noreply.github.com"
+          for f in data/momentum/scan.json data/momentum/signal_log.csv; do
+            [ -f "$f" ] && git add "$f"
+          done
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No change."
+          else
+            git commit -m "Update momentum scan"
+            git pull --rebase --quiet          # the ETF job may have pushed meanwhile
+            git push
+          fi
