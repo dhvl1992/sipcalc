@@ -1,0 +1,4 @@
+
+# momentum scan: big/temporary files, never committed
+data/momentum/prices.pkl
+data/momentum/universe.csv
