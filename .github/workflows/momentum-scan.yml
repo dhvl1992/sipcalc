@@ -37,6 +37,9 @@ jobs:
         run: pip install --quiet yfinance pandas numpy requests nbconvert ipykernel
 
       - name: Run scanner notebook
+        env:                    # bot login for Supabase (see momentum/supabase-*.sql); empty = no trades, public signals only
+          MOMENTUM_BOT_EMAIL: ${{ secrets.MOMENTUM_BOT_EMAIL }}
+          MOMENTUM_BOT_PASSWORD: ${{ secrets.MOMENTUM_BOT_PASSWORD }}
         run: |
           jupyter nbconvert --to notebook --execute momentum/scanner.ipynb \
             --output /tmp/scanner-run.ipynb --ExecutePreprocessor.timeout=1500
@@ -53,9 +56,7 @@ jobs:
         run: |
           git config user.name  "momentum-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in data/momentum/scan.json data/momentum/signal_log.csv; do
-            [ -f "$f" ] && git add "$f"
-          done
+          git add -A data/momentum          # also records scan.json being removed once Supabase is used
           git status --short
           if git diff --cached --quiet; then
             echo "No change."
