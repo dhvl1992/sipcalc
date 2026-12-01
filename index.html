@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Investing · dhvl1992</title>
-<meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#fafafa">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#121214">
 <link rel="stylesheet" href="/theme.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
 <style>
   .pick{display:flex; align-items:center; gap:var(--s2); text-decoration:none; color:var(--ink)}
-  .pick svg{width:56px; height:56px; flex:none}
-  .pick b{display:block; font-weight:500}
+  .pick{gap:var(--s3); padding:var(--s3)}
+  .pick svg{width:40px; height:40px; flex:none}
+  .pick b{display:block; font-weight:500; font-size:var(--fs-label); text-transform:uppercase; letter-spacing:var(--track-sm); margin-bottom:4px}
   .pick span{color:var(--muted); font-size:var(--fs-sm)}
+  .pick:hover{box-shadow:0 0 0 1px var(--line-2)}
 </style>
 </head>
 <body>
@@ -22,15 +24,15 @@
   <p class="sub">Long-term ETF core, plus a rule-based momentum bucket.</p>
 
   <a class="card pick" href="etf/">
-    <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="var(--soft)"/>
-      <rect x="14" y="36" width="9" height="14" rx="2.5" fill="var(--ink)"/><rect x="27.5" y="27" width="9" height="23" rx="2.5" fill="var(--ink)"/>
+    <svg viewBox="0 0 64 64">
+      <rect x="14" y="36" width="9" height="14" rx="2.5" fill="var(--icon, #5f5b55)"/><rect x="27.5" y="27" width="9" height="23" rx="2.5" fill="var(--icon, #5f5b55)"/>
       <rect x="41" y="16" width="9" height="34" rx="2.5" fill="var(--accent)"/></svg>
     <div><b>ETF SIP</b><span>Monthly split, holdings, risk</span></div>
   </a>
 
   <a class="card pick" href="momentum/">
-    <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="var(--soft)"/>
-      <rect x="12" y="34" width="26" height="5" rx="2.5" fill="var(--ink)"/>
+    <svg viewBox="0 0 64 64">
+      <rect x="12" y="34" width="26" height="5" rx="2.5" fill="var(--icon, #5f5b55)"/>
       <path d="M14 46 L26 36 L36 40 L50 18" stroke="var(--accent)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div><b>Momentum Investing</b><span>Multi-year breakouts, stops, results</span></div>
   </a>
