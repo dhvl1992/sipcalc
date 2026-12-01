@@ -171,6 +171,7 @@ async function loadTrades() {
   const { data, error } = await db.from("momentum_trades").select("*").order("trade_date", { ascending: false }).order("created_at", { ascending: false });
   if (error) { console.error("trades", error); $("history").innerHTML = `<p class="msg">Couldn't load trades: ${esc(error.message)}</p>`; return; }
   trades = data; renderHistory();
+  if (results) { renderOpen(); renderClosed(); }
 }
 
 // ================= 3. Today: market + signals =================
@@ -219,14 +220,40 @@ function renderProblems() {
   $("problems").innerHTML = p.length ? `<div class="card"><h2>Fix these trades</h2>${p.map(x => `<p class="note">${esc(x)}</p>`).join("")}</div>` : "";
 }
 
+// What you hold RIGHT NOW from your trades list (key "Mode|Stock") → {qty, avg}.
+// The scan's cards can be minutes old; this lets a delete/sell show instantly.
+function holdingsNow() {
+  const h = {};
+  [...trades].sort((a, b) => a.trade_date.localeCompare(b.trade_date) || a.created_at.localeCompare(b.created_at)).forEach(t => {
+    const k = t.mode + "|" + t.stock, x = h[k] || (h[k] = { qty: 0, cost: 0 });
+    if (t.side === "BUY") { x.qty += +t.qty; x.cost += t.qty * t.price; }
+    else if (x.qty > 0) { x.cost -= (x.cost / x.qty) * t.qty; x.qty -= +t.qty; }
+  });
+  Object.keys(h).forEach(k => { if (h[k].qty < 1e-9) delete h[k]; else h[k].avg = h[k].cost / h[k].qty; });
+  return h;
+}
+
 function renderOpen() {
-  const open = (results.tabs?.Open || []).filter(r => r.Stock);
-  if (!open.length) { $("open").innerHTML = `<p class="msg">No open positions (as of the last scan).</p>`; return; }
-  $("open").innerHTML = `<h2 class="msg">Open positions</h2>` + open.map(o => {
+  const now = holdingsNow(), scanned = new Set();
+  const open = (results.tabs?.Open || []).filter(r => r.Stock).filter(o => {
+    const k = o.Mode + "|" + o.Stock; scanned.add(k);
+    return now[k];                                        // deleted or sold since the scan → gone now
+  });
+  // bought (or qty changed) since the scan → stop comes with the next scan
+  const changed = o => Math.abs(now[o.Mode + "|" + o.Stock].qty - o.Qty) > 1e-9;
+  const pending = Object.entries(now).filter(([k]) => !scanned.has(k)).map(([k, x]) => {
+    const [m, st] = k.split("|");
+    return `<div class="card"><div class="top"><span class="stock">${esc(st)}</span><span class="pill">${esc(m)}</span></div>
+      <p class="msg" style="margin:var(--s1) 0">Stop loss and P&amp;L coming with the next scan (~4 min).</p>
+      ${row("Qty × avg", num(x.qty, 2) + " × " + rs(x.avg))}</div>`;
+  });
+  if (!open.length && !pending.length) { $("open").innerHTML = `<p class="msg">No open positions.</p>`; return; }
+  $("open").innerHTML = `<h2 class="msg">Open positions</h2>` + pending.join("") + open.map(o => {
     const sell = String(o.Action || "").startsWith("SELL");
     return `<div class="card">
       <div class="top"><span class="stock">${esc(o.Stock)}</span><span class="pill">${esc(o.Mode)}</span></div>
       ${sell ? `<p class="note">${esc(o.Action)}</p>` : `<div class="act">HOLD</div>`}
+      ${changed(o) ? `<p class="msg" style="margin:0 0 var(--s1)">Qty changed — numbers update with the next scan (~4 min).</p>` : ""}
       ${row("Qty × avg", num(o.Qty, 2) + " × " + rs(o.Avg))}
       ${row("Last close", rs(o.Close))}
       ${row("P&L", pct(o.PnL_pct) + " · " + rs(o.PnL_Rs))}
@@ -247,7 +274,8 @@ function renderHistory() {
 }
 
 function renderClosed() {
-  const cl = (results.tabs?.Closed || []).filter(r => r.Stock);
+  const has = new Set(trades.map(t => t.mode + "|" + t.stock));
+  const cl = (results.tabs?.Closed || []).filter(r => r.Stock && has.has(r.Mode + "|" + r.Stock));
   $("closed").innerHTML = !cl.length ? "" : `<div class="card"><h2>Closed trades</h2>` + cl.map(c =>
     row(`${c.Stock} · ${c.Mode} · ${day(c.Entry)} → ${day(c.Exit)}`, pct(c.Return_pct) + " · " + rs(c.PnL_Rs))).join("") + `</div>`;
 }
@@ -259,6 +287,7 @@ $("history").addEventListener("click", async e => {
   const { error } = await db.from("momentum_trades").delete().eq("id", t.id);
   if (error) return alert("Couldn't delete: " + error.message);
   await loadTrades();
+  autoScan();
 });
 
 $("form").addEventListener("submit", async e => {
@@ -283,6 +312,7 @@ $("form").addEventListener("submit", async e => {
   if (error) { console.error("insert", error); return alert("Couldn't save: " + error.message); }
   $("fStock").value = $("fQty").value = $("fPrice").value = $("fNote").value = "";
   await loadTrades();
+  autoScan();
 });
 
 // ================= 5. Dashboard =================
@@ -314,6 +344,13 @@ function marketOpenNow() {   // 9:15–15:45 IST, Mon–Fri
   const m = ist.getHours() * 60 + ist.getMinutes(), wd = ist.getDay();
   return wd >= 1 && wd <= 5 && m >= 555 && m < 945;
 }
+let autoTimer = null;
+function autoScan() {
+  clearTimeout(autoTimer);
+  if (!ls.get(GH_KEY)) { refreshMsg("Saved. Tap ↻ Refresh to update stops and the dashboard."); return; }
+  refreshMsg("Saved. Updating stops in a moment…");
+  autoTimer = setTimeout(() => startScan(false), 5000);
+}
 function refreshButton() {
   const asked = Number(ls.get(ASKED)) || 0, waiting = asked > resultsAt && Date.now() - asked < WAIT_MS;
   $("refresh").disabled = waiting;
@@ -327,8 +364,9 @@ function refreshButton() {
     else if (asked) { ls.set(ASKED, null); refreshMsg("The scan didn't finish in 10 minutes. Check the Actions tab on GitHub."); }
   }
 }
-$("refresh").addEventListener("click", async () => {
-  if (marketOpenNow() && !confirm("Market is open. The scan uses YESTERDAY's close until 3:45 PM (half-day prices give false signals). It will still update your trades. Run it?")) return;
+$("refresh").addEventListener("click", () => startScan(true));
+async function startScan(ask) {
+  if (ask && marketOpenNow() && !confirm("Market is open. The scan uses YESTERDAY's close until 3:45 PM (half-day prices give false signals). It will still update your trades. Run it?")) return;
   let key = ls.get(GH_KEY);
   if (!key) {
     key = (prompt("Paste your GitHub key (starts with github_pat_). It stays only in this browser.") || "").trim();
@@ -347,7 +385,7 @@ $("refresh").addEventListener("click", async () => {
     else refreshMsg("GitHub said no (" + res.status + "). Try again in a few minutes.");
   } catch { refreshMsg("Couldn't reach GitHub. Check your internet and try again."); }
   $("refresh").disabled = false; $("refresh").textContent = "↻ Refresh";
-});
+}
 
 start().catch(e => { console.error(e); $("stamp").textContent = "Something went wrong: " + e.message; });
 </script>
