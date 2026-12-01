@@ -6,11 +6,11 @@
 <title>ETF SIP · Investing</title>
 <link rel="stylesheet" href="/theme.css">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#fafafa">
-<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#121214">
+<meta name="color-scheme" content="dark">
 <style>
   /* Look comes from /theme.css (see DESIGN.md). Only app-specific bits here. */
-  :root{ --eq:var(--accent); --intl:#8a7be0; --gold:#c9a227; --debt:#8a97ab; --cash:#c4c4c4; --risk:#c2562a; }
+  :root{ --eq:#d9d3c7; --intl:#8f9bbd; --gold:var(--accent); --debt:#7f8f8a; --cash:#4b4a50; --risk:var(--warn); } /* quiet data colors on charcoal; gold = the Gold ETF */
   label.big{display:block;font-size:var(--fs-sm);color:var(--muted);margin-bottom:var(--s1)}
   .amount{display:flex;align-items:center;gap:var(--s1);background:var(--soft);border-radius:var(--r-ctl);padding:0 var(--s2)}
   .amount span{font-size:26px;color:var(--muted)}
@@ -31,7 +31,7 @@
   .sum{display:flex;justify-content:space-between;padding:4px 0}
   .sum b{font-weight:500;font-variant-numeric:tabular-nums}
   .bad{color:var(--warn)}
-  .good{color:#1f8a4c}
+  .good{color:var(--good)}
   .bar{display:flex;height:10px;border-radius:var(--r-pill);overflow:hidden;margin:var(--s2) 0 var(--s1);background:var(--soft)}
   .copy{width:100%;margin-top:var(--s2)}
   ul.rules{margin:var(--s1) 0 0;padding-left:18px;font-size:var(--fs-sm);color:var(--muted)}
@@ -107,6 +107,24 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s1)}
   .chips button{border:0;border-radius:var(--r-pill);background:var(--soft);padding:6px 12px;font-size:13px;cursor:pointer}
   .chips button.on{background:var(--accent);color:var(--on-accent)}
+  /* ---------- Gold-on-charcoal layer (DESIGN.md) ---------- */
+  h2{font-size:var(--fs-label); font-weight:500; text-transform:uppercase; letter-spacing:var(--track-sm); color:var(--muted); margin:0 0 var(--s2)}
+  label.big{font-size:var(--fs-label); text-transform:uppercase; letter-spacing:var(--track-sm)}
+  .amount{background:none; border-radius:0; padding:0 2px; border-bottom:1px solid var(--line-2)}
+  .amount:focus-within{border-bottom-color:var(--accent); box-shadow:0 1px 0 0 var(--accent)}
+  .amount span{color:var(--accent); font-weight:300}
+  .amount input{font-weight:300; letter-spacing:.04em}
+  .pct,.num{background:none; border-radius:0; border-bottom:1px solid var(--line-2); padding:0 4px}
+  .pct:focus,.num:focus{box-shadow:0 1px 0 0 var(--accent); border-bottom-color:var(--accent)}
+  .amt,.big-num,.tile .v,.readout .big{font-weight:300; letter-spacing:.02em}
+  .tag{background:none; box-shadow:inset 0 0 0 1px var(--line); font-size:10px; text-transform:uppercase; letter-spacing:var(--track-sm)}
+  .tag.warn{background:none; box-shadow:inset 0 0 0 1px var(--warn)}
+  .tile,.readout{background:none; border-radius:var(--r-card); box-shadow:inset 0 0 0 1px var(--line)}
+  .tile .k,.mixlab{text-transform:uppercase; letter-spacing:var(--track-sm); font-size:10px}
+  .chips button{background:none; box-shadow:inset 0 0 0 1px var(--line); color:var(--muted); font-size:var(--fs-label); text-transform:uppercase; letter-spacing:.12em}
+  .chips button.on{background:none; color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
+  .seg small{text-transform:none; letter-spacing:.02em}
+  ul.rules{line-height:1.7}
 </style>
 </head>
 <body>
