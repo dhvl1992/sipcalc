@@ -10,58 +10,346 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
 <style>
-  .row{display:flex; justify-content:space-between; gap:var(--s2); padding:6px 0}
-  .row span:first-child{color:var(--muted)}
+  .hidden{display:none !important}
+  .head{display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s2)}
+  .head .btn{min-height:40px; padding:0 var(--s2); font-size:var(--fs-sm); flex-shrink:0}
+  .seg{margin-bottom:var(--s3)}
   .card h2{font-size:var(--fs-sm); font-weight:500; color:var(--muted); margin:0 0 var(--s2)}
-  .actions{display:flex; flex-direction:column; gap:var(--s1)}
+  .row{display:flex; justify-content:space-between; gap:var(--s2); padding:4px 0; font-size:var(--fs-sm)}
+  .row span:first-child{color:var(--muted)}
+  .row span:last-child{text-align:right}
+  .top{display:flex; justify-content:space-between; align-items:baseline; gap:var(--s1); margin-bottom:var(--s1)}
+  .stock{font-size:var(--fs); font-weight:500}
+  .pill{font-size:12px; padding:2px 10px; border-radius:var(--r-pill); background:var(--soft); color:var(--muted); white-space:nowrap}
+  .pill.go{background:var(--accent); color:var(--on-accent)}
+  .act{font-size:var(--fs-sm); margin:var(--s1) 0}
+  .act.go{color:var(--accent)}
+  .card .note{margin-top:var(--s1)}
+  .card .btn{margin-top:var(--s2); width:100%}
+  .msg{font-size:var(--fs-sm); color:var(--muted); margin:0 0 var(--s2)}
+  .up{color:#1c7c3a} .down{color:var(--warn)}
+  form{display:grid; gap:var(--s2)}
+  form label{font-size:var(--fs-sm); color:var(--muted); display:grid; gap:6px}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:var(--s2)}
+  .hist{display:flex; justify-content:space-between; align-items:center; gap:var(--s1); padding:var(--s1) 0; font-size:var(--fs-sm)}
+  .hist + .hist{border-top:1px solid var(--line)}
+  .x{border:0; background:var(--soft); border-radius:var(--r-pill); width:32px; height:32px; cursor:pointer; color:var(--muted); flex-shrink:0}
+  table{width:100%; border-collapse:collapse; font-size:var(--fs-sm)}
+  td{padding:6px 0; vertical-align:top}
+  td:first-child{color:var(--muted); padding-right:var(--s1)}
+  td:nth-child(2){color:var(--muted); padding-right:var(--s1)}
+  td:last-child{text-align:right}
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">‹ Investing</a>
-  <h1 class="title">Momentum Investing</h1>
-  <p class="sub">Run the scanner in Colab each evening. Trades live in your Google Sheet.</p>
+  <div class="head">
+    <div>
+      <h1 class="title">Momentum</h1>
+      <p class="sub" id="stamp">Loading…</p>
+    </div>
+    <button class="btn" id="refresh">↻ Refresh</button>
+  </div>
+  <p class="msg hidden" id="refreshMsg"></p>
 
-  <div class="card actions">
-    <!-- Step 2 adds momentum/scanner.ipynb; Colab opens it straight from this repo -->
-    <a class="btn btn-primary" target="_blank" rel="noopener"
-       href="https://colab.research.google.com/github/dhvl1992/sipcalc/blob/main/momentum/scanner.ipynb">Run scanner in Colab</a>
-    <a class="btn" id="sheetBtn" target="_blank" rel="noopener" hidden>Open my Sheet</a>
-    <input class="input" id="sheetIn" placeholder="Paste your Google Sheet link (saved on this phone)" hidden>
+  <div class="card hidden" id="login">
+    <p style="margin:0">Your trades are private. <a href="/mybrain/">Log in to MyBrain</a> once on this phone, then come back.</p>
   </div>
 
-  <div class="card">
-    <h2>Plan</h2>
-    <div class="row"><span>Capital</span><span>₹2,40,000</span></div>
-    <div class="row"><span>Per position</span><span>₹24,000 (max 10)</span></div>
-    <div class="row"><span>Idle cash</span><span>LIQUIDBEES</span></div>
-  </div>
+  <div id="app" class="hidden">
+    <div class="seg" id="tabs">
+      <button data-tab="today" class="on">Today</button>
+      <button data-tab="trades">Trades</button>
+      <button data-tab="dash">Dashboard</button>
+    </div>
 
-  <div class="card">
-    <h2>Expected (from backtest, before tax)</h2>
-    <div class="row"><span>CAGR, realistic</span><span>13–16%</span></div>
-    <div class="row"><span>Win rate</span><span>25–35%</span></div>
-    <div class="row"><span>Avg win / avg loss</span><span>≈ +100% / −11%</span></div>
-    <div class="row"><span>Max drawdown</span><span>−20 to −30%</span></div>
-  </div>
+    <!-- ===== Today: market + signals ===== -->
+    <section id="tab-today">
+      <div id="market"></div>
+      <div id="signals"></div>
+    </section>
 
-  <p class="note">Dashboard on this page comes in Step 4. For now it is in the Sheet (Dashboard tab). Numbers mean little before 30 trades.</p>
+    <!-- ===== Trades: open positions, add trade, history, closed ===== -->
+    <section id="tab-trades" class="hidden">
+      <div id="problems"></div>
+      <div id="open"></div>
+
+      <div class="card">
+        <h2>Add a trade</h2>
+        <form id="form">
+          <div class="seg" id="sideSeg"><button type="button" data-v="BUY" class="on">Buy</button><button type="button" data-v="SELL">Sell</button></div>
+          <div class="two">
+            <label>Stock (NSE)<input class="input" id="fStock" placeholder="APARINDS" autocapitalize="characters" autocomplete="off" required></label>
+            <label>Date<input class="input" id="fDate" type="date" required></label>
+          </div>
+          <div class="two">
+            <label>Qty<input class="input" id="fQty" type="number" inputmode="decimal" min="0" step="any" required></label>
+            <label>Price ₹<input class="input" id="fPrice" type="number" inputmode="decimal" min="0" step="any" required></label>
+          </div>
+          <div class="seg" id="modeSeg"><button type="button" data-v="Paper" class="on">Paper</button><button type="button" data-v="Real">Real</button></div>
+          <label>Note (optional)<input class="input" id="fNote" placeholder="GTT filled"></label>
+          <button class="btn btn-primary" id="save" type="submit">Save trade</button>
+        </form>
+        <p class="msg" style="margin:var(--s2) 0 0">SL, P&amp;L and actions update at the next scan (7 PM), or tap ↻ Refresh.</p>
+      </div>
+
+      <div class="card"><h2>All trades</h2><div id="history"></div></div>
+      <div id="closed"></div>
+    </section>
+
+    <!-- ===== Dashboard: expected vs actual ===== -->
+    <section id="tab-dash" class="hidden">
+      <div id="dash"></div>
+      <div class="card">
+        <h2>Plan</h2>
+        <div class="row"><span>Capital</span><span>₹2,40,000</span></div>
+        <div class="row"><span>Per position</span><span>₹24,000 (max 10)</span></div>
+        <div class="row"><span>Idle cash</span><span>LIQUIDBEES</span></div>
+      </div>
+      <p class="note">Numbers mean little before 30 closed trades. Research and backtests stay in
+        <a href="https://colab.research.google.com/github/dhvl1992/sipcalc/blob/main/momentum/scanner.ipynb" target="_blank" rel="noopener">Colab</a>.</p>
+    </section>
+  </div>
 </div>
+
 <script>
-// Step 4 will read the published Dashboard tab of the Sheet here.
-// Sheet link is saved on this phone only (no secrets in the repo).
-const sheetBtn = document.getElementById("sheetBtn"), sheetIn = document.getElementById("sheetIn");
-function showSheet() {
-  let url = ""; try { url = localStorage.getItem("momentum.sheetUrl") || ""; } catch (e) {}
-  if (url) { sheetBtn.href = url; sheetBtn.hidden = false; sheetIn.hidden = true; }
-  else { sheetBtn.hidden = true; sheetIn.hidden = false; }
+// ================= 1. Setup =================
+// Same website as MyBrain, so its login (saved in this browser) works here.
+// Key is public by design; database rules only return YOUR rows (see momentum/supabase-1-tables.sql).
+const SB_URL = "https://yncbwqhytcxkqrlonkkk.supabase.co";
+const SB_KEY = "sb_publishable_Sf-aeTSLVtF1aR2-KUSWMA_ecVQidxd";
+// ↻ Refresh asks GitHub to run .github/workflows/momentum-scan.yml.
+// Uses the same GitHub key as the Curiosity Feed (saved in this browser only).
+const GH_KEY = "key_github_feed";
+const GH_RUN = "https://api.github.com/repos/dhvl1992/sipcalc/actions/workflows/momentum-scan.yml/dispatches";
+const ASKED = "momentumRefreshAt", WAIT_MS = 10 * 60e3;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+             set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+const num = (v, d = 2) => v == null || v === "" || isNaN(v) ? "–" : Number(v).toLocaleString("en-IN", { maximumFractionDigits: d });
+const rs = v => v == null || v === "" || isNaN(v) ? "–" : (v < 0 ? "−₹" : "₹") + num(Math.abs(v));
+const pct = v => v == null || v === "" || isNaN(v) ? "–" : `<span class="${v >= 0 ? "up" : "down"}">${v > 0 ? "+" : ""}${num(v, 1)}%</span>`;
+const day = s => s ? String(s).slice(0, 10) : "–";
+const row = (k, v) => `<div class="row"><span>${esc(k)}</span><span>${v}</span></div>`;
+const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+let db = null, results = null, resultsAt = 0, trades = [], pollTimer = null;
+let side = "BUY", mode = "Paper";
+
+function loadScript(src) {
+  return new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
 }
-sheetIn.addEventListener("change", () => {
-  const v = sheetIn.value.trim();
-  if (v.startsWith("https://docs.google.com/spreadsheets/")) { try { localStorage.setItem("momentum.sheetUrl", v); } catch (e) {} showSheet(); }
-  else sheetIn.value = "";
+
+// ================= 2. Load data =================
+async function start() {
+  if (!window.supabase) await loadScript("/mybrain/vendor/supabase.js"); // MyBrain's own copy, no outside CDN
+  db = supabase.createClient(SB_URL, SB_KEY, { auth: { autoRefreshToken: false } }); // MyBrain keeps the login fresh
+  const { data: { session } } = await db.auth.getSession();
+  if (!session) { $("login").classList.remove("hidden"); $("stamp").textContent = "Not logged in"; return; }
+  $("app").classList.remove("hidden");
+  $("fDate").value = todayIso();
+  await Promise.all([loadResults(), loadTrades()]);
+  refreshButton();
+}
+
+async function loadResults() {
+  const { data, error } = await db.from("momentum_results").select("updated_ist, updated_at, data").maybeSingle();
+  if (error) { console.error("results", error); $("stamp").textContent = "Couldn't load results: " + error.message; return; }
+  if (!data) { $("stamp").textContent = "No scan yet. Tap ↻ Refresh."; return; }
+  results = data.data; resultsAt = Date.parse(data.updated_at) || 0;
+  console.log("results", results);
+  const dash = results.tabs?.Dashboard || [];
+  const dataDate = dash.find(r => r.Metric === "Last data date")?.Actual;
+  $("stamp").textContent = `Data till ${dataDate || "?"} · scanned ${data.updated_ist}`;
+  renderToday(); renderOpen(); renderClosed(); renderDash(); renderProblems();
+}
+
+async function loadTrades() {
+  const { data, error } = await db.from("momentum_trades").select("*").order("trade_date", { ascending: false }).order("created_at", { ascending: false });
+  if (error) { console.error("trades", error); $("history").innerHTML = `<p class="msg">Couldn't load trades: ${esc(error.message)}</p>`; return; }
+  trades = data; renderHistory();
+}
+
+// ================= 3. Today: market + signals =================
+function renderToday() {
+  const dash = results.tabs?.Dashboard || [];
+  const mk = dash.find(r => r.Metric?.startsWith("Market"))?.Actual || "";
+  const ok = mk === "OK";
+  $("market").innerHTML = `<div class="card"><div class="top"><span class="stock">Market</span>
+      <span class="pill">${ok ? "Nifty 500 above 200 DMA" : "Weak"}</span></div>
+      <div class="act">${ok ? "New buys allowed." : "Market weak — no new buys."}</div></div>`;
+
+  const sigs = (results.tabs?.Signals || []).filter(s => s.Stock);
+  if (!sigs.length) { $("signals").innerHTML = `<p class="msg">No signals today.</p>`; return; }
+  $("signals").innerHTML = sigs.map(s => {
+    const go = /^(BUY|GTT)/.test(s.Action || "");
+    const checks = ["Market", "Sector", "Liquid", "Volume"].filter(k => s[k + "_ok"]).map(k => `${k} ${s[k + "_ok"]}`).join(" · ");
+    return `<div class="card">
+      <div class="top"><span class="stock">${esc(s.Stock)}</span><span class="pill ${go ? "go" : ""}">${esc(s.Status)}</span></div>
+      <div class="act ${go ? "go" : ""}">${esc(s.Action)}</div>
+      ${row("Close", rs(s.Close))}
+      ${row("Old high (" + (s.Base_yrs ?? "–") + " yrs ago)", rs(s.Old_ATH))}
+      ${s.Buy_above != null ? row("Buy above", rs(s.Buy_above)) : ""}
+      ${s.Max_buy != null ? row("Don't buy above", rs(s.Max_buy)) : ""}
+      ${s.Stop != null ? row("Stop loss", rs(s.Stop)) : ""}
+      ${s.Target != null ? row("Target", rs(s.Target) + (s.Upside_pct != null ? ` (+${num(s.Upside_pct, 1)}%)` : "")) : ""}
+      ${s.Qty != null ? row("Qty for ₹24,000", num(s.Qty, 0)) : ""}
+      ${row("Sector", esc(s.Sector || "–"))}
+      ${checks ? row("Checks", esc(checks)) : ""}
+      ${s.Warning ? `<p class="note">${esc(s.Warning)}</p>` : ""}
+      ${go ? `<button class="btn" data-buy="${esc(s.Stock)}" data-price="${esc(s.Buy_above ?? s.Close)}" data-qty="${esc(s.Qty ?? "")}">Log this buy</button>` : ""}
+    </div>`;
+  }).join("");
+}
+
+// "Log this buy" → fill the form on the Trades tab
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-buy]"); if (!b) return;
+  showTab("trades"); setSeg("sideSeg", "BUY");
+  $("fStock").value = b.dataset.buy; $("fPrice").value = b.dataset.price; $("fQty").value = b.dataset.qty; $("fDate").value = todayIso();
+  $("fQty").focus(); $("form").scrollIntoView({ behavior: "smooth", block: "center" });
 });
-showSheet();
+
+// ================= 4. Trades =================
+function renderProblems() {
+  const p = (results.tabs?.Problems || []).map(r => r.Problem).filter(Boolean);
+  $("problems").innerHTML = p.length ? `<div class="card"><h2>Fix these trades</h2>${p.map(x => `<p class="note">${esc(x)}</p>`).join("")}</div>` : "";
+}
+
+function renderOpen() {
+  const open = (results.tabs?.Open || []).filter(r => r.Stock);
+  if (!open.length) { $("open").innerHTML = `<p class="msg">No open positions (as of the last scan).</p>`; return; }
+  $("open").innerHTML = `<h2 class="msg">Open positions</h2>` + open.map(o => {
+    const sell = String(o.Action || "").startsWith("SELL");
+    return `<div class="card">
+      <div class="top"><span class="stock">${esc(o.Stock)}</span><span class="pill">${esc(o.Mode)}</span></div>
+      ${sell ? `<p class="note">${esc(o.Action)}</p>` : `<div class="act">HOLD</div>`}
+      ${row("Qty × avg", num(o.Qty, 2) + " × " + rs(o.Avg))}
+      ${row("Last close", rs(o.Close))}
+      ${row("P&L", pct(o.PnL_pct) + " · " + rs(o.PnL_Rs))}
+      ${row("Stop now", rs(o.Active_SL) + ` (${num(o.SL_dist_pct, 1)}%)`)}
+      ${row("Phase", esc(o.Phase))}
+      ${o.Target !== "" && o.Target != null ? row("Target", rs(o.Target) + " · hit: " + esc(o.Target_hit)) : ""}
+      ${row("Since", day(o.Entry))}
+    </div>`;
+  }).join("");
+}
+
+function renderHistory() {
+  if (!trades.length) { $("history").innerHTML = `<p class="msg" style="margin:0">No trades yet.</p>`; return; }
+  $("history").innerHTML = trades.map(t => `<div class="hist">
+      <span><b style="font-weight:500">${t.side === "BUY" ? "Buy" : "Sell"} ${esc(t.stock)}</b>
+        <span class="muted"> · ${num(t.qty)} × ${rs(t.price)} · ${esc(t.trade_date)} · ${esc(t.mode)}${t.note ? " · " + esc(t.note) : ""}</span></span>
+      <button class="x" data-del="${esc(t.id)}" title="Delete">✕</button></div>`).join("");
+}
+
+function renderClosed() {
+  const cl = (results.tabs?.Closed || []).filter(r => r.Stock);
+  $("closed").innerHTML = !cl.length ? "" : `<div class="card"><h2>Closed trades</h2>` + cl.map(c =>
+    row(`${c.Stock} · ${c.Mode} · ${day(c.Entry)} → ${day(c.Exit)}`, pct(c.Return_pct) + " · " + rs(c.PnL_Rs))).join("") + `</div>`;
+}
+
+$("history").addEventListener("click", async e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  const t = trades.find(x => x.id === b.dataset.del);
+  if (!t || !confirm(`Delete: ${t.side} ${t.stock} ${t.qty} × ₹${t.price} on ${t.trade_date}?`)) return;
+  const { error } = await db.from("momentum_trades").delete().eq("id", t.id);
+  if (error) return alert("Couldn't delete: " + error.message);
+  await loadTrades();
+});
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const trade = {
+    trade_date: $("fDate").value,
+    stock: $("fStock").value.trim().toUpperCase().replace(/\.NS$/, ""),
+    side, mode,
+    qty: Number($("fQty").value), price: Number($("fPrice").value),
+    note: $("fNote").value.trim(),
+  };
+  if (!/^[A-Z0-9&-]+$/.test(trade.stock)) return alert("Stock: use the NSE symbol, like APARINDS");
+  if (!(trade.qty > 0) || !(trade.price > 0)) return alert("Qty and price must be more than 0");
+  if (trade.side === "SELL") {           // can't sell more than you hold (same mode)
+    const held = trades.filter(t => t.stock === trade.stock && t.mode === trade.mode)
+      .reduce((q, t) => q + (t.side === "BUY" ? +t.qty : -t.qty), 0);
+    if (trade.qty > held + 1e-9) return alert(`You hold only ${held} ${trade.stock} (${trade.mode}).`);
+  }
+  $("save").disabled = true;
+  const { error } = await db.from("momentum_trades").insert(trade);
+  $("save").disabled = false;
+  if (error) { console.error("insert", error); return alert("Couldn't save: " + error.message); }
+  $("fStock").value = $("fQty").value = $("fPrice").value = $("fNote").value = "";
+  await loadTrades();
+});
+
+// ================= 5. Dashboard =================
+function renderDash() {
+  const d = (results.tabs?.Dashboard || []).filter(r => r.Mode !== "All" || !/^(Market|Last data)/.test(r.Metric));
+  if (!d.length) { $("dash").innerHTML = ""; return; }
+  const modes = [...new Set(d.map(r => r.Mode))];
+  $("dash").innerHTML = modes.map(m => `<div class="card"><h2>${m === "All" ? "Discipline" : esc(m) + " — expected vs actual"}</h2>
+      <table>${d.filter(r => r.Mode === m).map(r =>
+        `<tr><td>${esc(r.Metric)}</td><td>${esc(r.Expected)}</td><td>${esc(r.Actual)}</td></tr>`).join("")}</table></div>`).join("");
+}
+
+// ================= 6. Tabs + switches =================
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  ["today", "trades", "dash"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== name));
+}
+function setSeg(id, v) {
+  document.querySelectorAll(`#${id} button`).forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  if (id === "sideSeg") side = v; else mode = v;
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showTab(b.dataset.tab); });
+["sideSeg", "modeSeg"].forEach(id => $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (b) setSeg(id, b.dataset.v); }));
+
+// ================= 7. ↻ Refresh (runs the scan on GitHub now) =================
+function refreshMsg(text) { $("refreshMsg").textContent = text || ""; $("refreshMsg").classList.toggle("hidden", !text); }
+function marketOpenNow() {   // 9:15–15:45 IST, Mon–Fri
+  const ist = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000);
+  const m = ist.getHours() * 60 + ist.getMinutes(), wd = ist.getDay();
+  return wd >= 1 && wd <= 5 && m >= 555 && m < 945;
+}
+function refreshButton() {
+  const asked = Number(ls.get(ASKED)) || 0, waiting = asked > resultsAt && Date.now() - asked < WAIT_MS;
+  $("refresh").disabled = waiting;
+  $("refresh").textContent = waiting ? "↻ Scanning…" : "↻ Refresh";
+  if (waiting) {
+    refreshMsg("Scan running on GitHub, about 5 minutes. This page updates by itself.");
+    if (!pollTimer) pollTimer = setInterval(async () => { await loadResults(); refreshButton(); }, 20000);
+  } else {
+    clearInterval(pollTimer); pollTimer = null;
+    if (asked && asked <= resultsAt) { ls.set(ASKED, null); refreshMsg("Updated ✓"); }
+    else if (asked) { ls.set(ASKED, null); refreshMsg("The scan didn't finish in 10 minutes. Check the Actions tab on GitHub."); }
+  }
+}
+$("refresh").addEventListener("click", async () => {
+  if (marketOpenNow() && !confirm("Market is open. The scan uses YESTERDAY's close until 3:45 PM (half-day prices give false signals). It will still update your trades. Run it?")) return;
+  let key = ls.get(GH_KEY);
+  if (!key) {
+    key = (prompt("Paste your GitHub key (starts with github_pat_). It stays only in this browser.") || "").trim();
+    if (!key) return;
+  }
+  $("refresh").disabled = true; $("refresh").textContent = "↻ Asking GitHub…";
+  try {
+    const res = await fetch(GH_RUN, { method: "POST",
+      headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" },
+      body: JSON.stringify({ ref: "main" }) });
+    console.log("dispatch", res.status);
+    if (res.status === 204) { ls.set(GH_KEY, key); ls.set(ASKED, String(Date.now())); refreshButton(); return; }
+    // 401 = key is dead for everything. 403/404 = key works for the feed but not this repo → keep it.
+    if (res.status === 401) { ls.set(GH_KEY, null); refreshMsg("GitHub didn't accept the key (wrong, expired or deleted). Tap ↻ to paste a new one."); }
+    else if (res.status === 403 || res.status === 404) refreshMsg("Your GitHub key can't start this scan yet. On GitHub, edit the key → add the sipcalc repo (Actions: Read and write). Same key, no need to paste again.");
+    else refreshMsg("GitHub said no (" + res.status + "). Try again in a few minutes.");
+  } catch { refreshMsg("Couldn't reach GitHub. Check your internet and try again."); }
+  $("refresh").disabled = false; $("refresh").textContent = "↻ Refresh";
+});
+
+start().catch(e => { console.error(e); $("stamp").textContent = "Something went wrong: " + e.message; });
 </script>
 <script src="/topbar.js"></script>
 </body>
