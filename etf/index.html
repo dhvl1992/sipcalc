@@ -6,11 +6,13 @@
 <title>ETF SIP · Investing</title>
 <link rel="stylesheet" href="/theme.css">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#121214">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <style>
   /* Look comes from /theme.css (see DESIGN.md). Only app-specific bits here. */
-  :root{ --eq:#d9d3c7; --intl:#8f9bbd; --gold:var(--accent); --debt:#7f8f8a; --cash:#4b4a50; --risk:var(--warn); } /* quiet data colors on charcoal; gold = the Gold ETF */
+  :root{ --eq:var(--accent); --intl:#5856d6; --gold:#c9a227; --debt:#8e8e93; --cash:#c7c7cc; --risk:var(--warn); } /* iOS system colors for the asset mix */
+  @media (prefers-color-scheme: dark){ :root{ --intl:#7d7aff; --gold:#e0b43a; --cash:#48484a; } }
   label.big{display:block;font-size:var(--fs-sm);color:var(--muted);margin-bottom:var(--s1)}
   .amount{display:flex;align-items:center;gap:var(--s1);background:var(--soft);border-radius:var(--r-ctl);padding:0 var(--s2)}
   .amount span{font-size:26px;color:var(--muted)}
@@ -107,24 +109,12 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s1)}
   .chips button{border:0;border-radius:var(--r-pill);background:var(--soft);padding:6px 12px;font-size:13px;cursor:pointer}
   .chips button.on{background:var(--accent);color:var(--on-accent)}
-  /* ---------- Gold-on-charcoal layer (DESIGN.md) ---------- */
-  h2{font-size:var(--fs-label); font-weight:500; text-transform:uppercase; letter-spacing:var(--track-sm); color:var(--muted); margin:0 0 var(--s2)}
-  label.big{font-size:var(--fs-label); text-transform:uppercase; letter-spacing:var(--track-sm)}
-  .amount{background:none; border-radius:0; padding:0 2px; border-bottom:1px solid var(--line-2)}
-  .amount:focus-within{border-bottom-color:var(--accent); box-shadow:0 1px 0 0 var(--accent)}
-  .amount span{color:var(--accent); font-weight:300}
-  .amount input{font-weight:300; letter-spacing:.04em}
-  .pct,.num{background:none; border-radius:0; border-bottom:1px solid var(--line-2); padding:0 4px}
-  .pct:focus,.num:focus{box-shadow:0 1px 0 0 var(--accent); border-bottom-color:var(--accent)}
-  .amt,.big-num,.tile .v,.readout .big{font-weight:300; letter-spacing:.02em}
-  .tag{background:none; box-shadow:inset 0 0 0 1px var(--line); font-size:10px; text-transform:uppercase; letter-spacing:var(--track-sm)}
-  .tag.warn{background:none; box-shadow:inset 0 0 0 1px var(--warn)}
-  .tile,.readout{background:none; border-radius:var(--r-card); box-shadow:inset 0 0 0 1px var(--line)}
-  .tile .k,.mixlab{text-transform:uppercase; letter-spacing:var(--track-sm); font-size:10px}
-  .chips button{background:none; box-shadow:inset 0 0 0 1px var(--line); color:var(--muted); font-size:var(--fs-label); text-transform:uppercase; letter-spacing:.12em}
-  .chips button.on{background:none; color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
-  .seg small{text-transform:none; letter-spacing:.02em}
-  ul.rules{line-height:1.7}
+  /* ---------- iPhone layer (DESIGN.md): weight for hierarchy, hairlines ---------- */
+  h2{font-size:20px; font-weight:700; letter-spacing:-.02em; margin-bottom:var(--s2)}
+  .amount input, .amt, .sum b, .hold .val, .hold .top .info, .big-num, .tile .v, .pwv b{font-weight:600}
+  .hold + .hold, .pw + .pw, .ev + .ev{border-top:.5px solid var(--line)}
+  .pct, .num{border-radius:10px}
+  .tile{border-radius:12px}
 </style>
 </head>
 <body>

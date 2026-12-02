@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Momentum · Investing</title>
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#121214">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="/theme.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icons/icon-192.png">
@@ -39,14 +40,10 @@
   td:first-child{color:var(--muted); padding-right:var(--s1)}
   td:nth-child(2){color:var(--muted); padding-right:var(--s1)}
   td:last-child{text-align:right}
-  /* ---------- Gold-on-charcoal layer (DESIGN.md) ---------- */
-  .card h2, h2.msg{font-size:var(--fs-label); text-transform:uppercase; letter-spacing:var(--track-sm)}
-  .stock{font-size:var(--fs-sm); font-weight:500; text-transform:uppercase; letter-spacing:var(--track-sm)}
-  .pill{background:none; box-shadow:inset 0 0 0 1px var(--line); font-size:10px; text-transform:uppercase; letter-spacing:var(--track-sm)}
-  .pill.go{background:none; color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
-  form label{font-size:var(--fs-label); text-transform:uppercase; letter-spacing:var(--track-sm)}
-  form label .input{font-size:var(--fs); text-transform:none; letter-spacing:.01em; color:var(--ink)}
-  .x{background:none; box-shadow:inset 0 0 0 1px var(--line); border-radius:var(--r-pill)}
+  /* ---------- iPhone layer (DESIGN.md) ---------- */
+  .card h2{font-weight:600}
+  .stock{font-weight:600}
+  .hist + .hist{border-top:.5px solid var(--line)}
 </style>
 </head>
 <body>
