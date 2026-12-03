@@ -4,5 +4,11 @@
 "s": "warn",
 "m": "Fixed by hand: removed 2 Dec, which was saved half-blank as a flat day. The next run adds it again with real prices.",
 "upto": 20261201
+},
+{
+"t": "2026-12-03 20:34",
+"s": "ok",
+"m": "Added 2 Dec, 3 Dec.",
+"upto": 20261203
 }
 ]
