@@ -3,7 +3,7 @@ name: Update market data
 on:
   schedule:
     # GitHub can run schedules late or skip them, so there are two backups.
-    # If prices haven't changed, a run commits nothing.
+    # Every run writes one line to data/status.json (shown under the gear on the ETF page).
     - cron: "17 13 * * 1-5"     # 18:47 IST, Mon-Fri (after NSE close)
     - cron: "47 15 * * 1-5"     # 21:17 IST, backup
     - cron: "47 1 * * 2-6"      # 07:17 IST next morning, backup (Tue-Sat)
@@ -30,17 +30,18 @@ jobs:
       - name: Install
         run: pip install --quiet yfinance pandas numpy
 
-      - name: Build data/market.json
-        run: python scripts/update_data.py
+      - name: Add new days to data/market.json
+        run: python scripts/update_data.py   # never fails red; the result is written to data/status.json
 
       - name: Commit if changed
         run: |
           git config user.name  "market-data-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/market.json
+          git add data/market.json data/status.json
           if git diff --cached --quiet; then
             echo "No change."
           else
             git commit -m "Update market data"
+            git pull --rebase   # the momentum scan may have pushed in the meantime
             git push
           fi

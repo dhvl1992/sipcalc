@@ -1,0 +1,8 @@
+[
+{
+"t": "2026-12-03 09:20",
+"s": "warn",
+"m": "Fixed by hand: removed 2 Dec, which was saved half-blank as a flat day. The next run adds it again with real prices.",
+"upto": 20261201
+}
+]
