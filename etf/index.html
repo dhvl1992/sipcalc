@@ -115,13 +115,42 @@
   .hold + .hold, .pw + .pw, .ev + .ev{border-top:.5px solid var(--line)}
   .pct, .num{border-radius:10px}
   .tile{border-radius:12px}
+
+  /* Data checks (gear) */
+  .titlerow{display:flex;align-items:center;justify-content:space-between;gap:var(--s1)}
+  .gear{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+  .gear.on{background:var(--accent);color:var(--on-accent)}
+  .gear.alert{box-shadow:0 0 0 2px var(--warn)}
+  .dc{display:flex;gap:var(--s1);align-items:baseline;padding:9px 0;font-size:var(--fs-sm)}
+  .dc + .dc{border-top:.5px solid var(--line)}
+  .dc .i{flex:none;width:22px}
+  .dc .d{flex:none;width:96px;white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dc .m{flex:1;min-width:0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">‹ Investing</a>
-  <h1 class="title">ETF SIP</h1>
+  <div class="titlerow">
+    <h1 class="title">ETF SIP</h1>
+    <button class="gear" id="gear" aria-label="Data checks" title="Data checks">⚙︎</button>
+  </div>
   <p class="sub" id="subline">Split this month's money, track what you hold, and see your risk in rupees.</p>
+
+  <div class="note" id="staleNote" hidden></div>
+
+  <!-- ================= DATA CHECKS (gear button) ================= -->
+  <div class="card" id="dataPanel" hidden>
+    <h2>Data checks</h2>
+    <div class="big-num" id="dcLast"></div>
+    <div class="legend" style="margin-top:2px" id="dcLastS"></div>
+    <h2 style="margin-top:var(--s3, 24px)">Last 7 market days</h2>
+    <div class="legend" style="margin-top:0">✅ saved · ❌ not saved (Yahoo problem, or a market holiday) · ⏳ waiting for this evening's run</div>
+    <div id="dcDays"></div>
+    <h2 style="margin-top:var(--s3, 24px)">Recent checks</h2>
+    <div class="legend" style="margin-top:0">A check runs 3 times each weekday: 6:47 pm, 9:17 pm and 7:17 am IST (GitHub may run them late).</div>
+    <div id="dcRuns"></div>
+  </div>
 
   <div class="seg tabs" id="tabs">
     <button data-t="month" class="on">This month</button>
@@ -328,6 +357,7 @@ let state = { total:10000, preset:"balanced", pct:{...PRESETS.balanced}, mode:"p
 let hold  = { items:{}, horizon:1, riskAmt:500000 };   // items[id] = {qty, avg, price}
 let market = null;                                       // data/market.json
 let tab = "month";
+let status = null;                                       // data/status.json: one line per daily check
 
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) state = {...state, ...s, pct:{...state.pct, ...s.pct}}; } catch(e) {}
 try { const h = JSON.parse(localStorage.getItem(HKEY) || "null"); if (h) hold = {...hold, ...h, items:{...h.items}}; } catch(e) {}
@@ -740,6 +770,65 @@ function renderRisk(){
   $("rNotes").innerHTML = `Data ${fmtDay(market.returns.dates[0])} to ${fmtDay(market.returns.dates.at(-1))}. Bond history before 2020 is a steady 7% (its risk is understated). LIQUIDBEES assumed a steady ${pc(LIQUID_YIELD,0)}/yr.`;
 }
 
+// =====================================================================
+// 5b. DATA CHECKS: is market.json up to date?
+// =====================================================================
+const DAY_MS = 864e5;
+const toDay = n => { const s = String(n); return new Date(+s.slice(0,4), +s.slice(4,6)-1, +s.slice(6,8)); };
+const toNum = d => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+const isWeekday = d => d.getDay() !== 0 && d.getDay() !== 6;
+function istNow(){ const n = new Date(); return new Date(n.getTime() + (n.getTimezoneOffset() + 330) * 60000); }  // wall clock in India
+
+// Last weekday whose close should be saved by now (the evening run starts 6:47 pm IST; allow till 9:30 pm)
+function expectedDay(){
+  const n = istNow(); let d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  if (!(isWeekday(d) && n.getHours() * 60 + n.getMinutes() >= 21 * 60 + 30)) d = new Date(d - DAY_MS);
+  while (!isWeekday(d)) d = new Date(d - DAY_MS);
+  return d;
+}
+function weekdaysBetween(a, b){ let k = 0; for (let d = new Date(+a + DAY_MS); d <= b; d = new Date(+d + DAY_MS)) if (isWeekday(d)) k++; return k; }
+
+function renderDataCheck(){
+  if (!market || !market.returns) return;
+  const dates = market.returns.dates, last = toDay(dates.at(-1));
+  const behind = weekdaysBetween(last, expectedDay());           // market days missing (holidays count too)
+  const lastRun = status && status.length ? status.at(-1) : null;
+  const runBad = lastRun && (lastRun.s === "warn" || lastRun.s === "fail");
+
+  // Banner: 2+ market days behind = real problem (1 day can be a holiday)
+  const note = $("staleNote");
+  note.hidden = behind < 2;
+  note.innerHTML = behind < 2 ? "" : `<b>Data not updated since ${fmtDay(dates.at(-1))}</b> (${behind} market days). Prices and risk use older data. Tap ⚙︎ to see why.`;
+  $("gear").classList.toggle("alert", behind >= 2 || !!runBad);
+
+  if ($("dataPanel").hidden) return;
+  $("dcLast").textContent = `Data up to ${fmtDay(dates.at(-1))}`;
+  $("dcLastS").textContent = behind === 0 ? "Up to date." : behind === 1 ? "1 market day behind. Fine if that was a holiday; otherwise the next run should fill it." : `${behind} market days behind. Check the messages below.`;
+
+  // Last 7 weekdays, newest first
+  const have = new Set(dates.slice(-30)), exp = toNum(expectedDay()), rows = [];
+  const n = istNow(); let d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  while (rows.length < 7) {
+    if (isWeekday(d)) {
+      const k = toNum(d);
+      const icon = have.has(k) ? "✅" : k > exp ? "⏳" : "❌";
+      const txt = have.has(k) ? "Saved" : k > exp ? "Waiting for this evening's run" : "Not saved";
+      rows.push(`<div class="dc"><span class="i">${icon}</span><span class="d">${d.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short"})}</span><span class="m">${txt}</span></div>`);
+    }
+    d = new Date(d - DAY_MS);
+  }
+  $("dcDays").innerHTML = rows.join("");
+
+  // Last 10 runs, newest first
+  const ICON = {ok:"✅", idle:"➖", warn:"⚠️", fail:"❌"};
+  $("dcRuns").innerHTML = !status ? `<div class="legend">No check log yet. It appears after the next run.</div>` :
+    status.slice(-10).reverse().map(r => {
+      const [ymd, hm] = r.t.split(" ");
+      const when = toDay(ymd.replace(/-/g, "")).toLocaleDateString("en-IN", {day:"numeric", month:"short"}) + " " + hm;
+      return `<div class="dc"><span class="i">${ICON[r.s] || "•"}</span><span class="d">${when}</span><span class="m">${r.m}</span></div>`;
+    }).join("");
+}
+
 let riskTimer = null;
 function update(){
   const c = compute();
@@ -767,6 +856,10 @@ document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click
   update(); if (tab === "risk") renderRisk();
 }));
 document.querySelectorAll("#horizon button").forEach(b => b.addEventListener("click", () => { hold.horizon = +b.dataset.h; save(); renderRisk(); }));
+$("gear").addEventListener("click", () => {
+  const p = $("dataPanel"); p.hidden = !p.hidden; $("gear").classList.toggle("on", !p.hidden);
+  renderDataCheck(); if (!p.hidden) p.scrollIntoView({behavior:"smooth", block:"start"});
+});
 $("rAmt").value = hold.riskAmt;
 $("rAmt").addEventListener("input", e => { hold.riskAmt = e.target.value; update(); });
 
@@ -804,7 +897,11 @@ update();
 // load market data (prices + history), written every weekday evening by GitHub Actions
 fetch("../data/market.json", {cache:"no-cache"})
   .then(r => r.ok ? r.json() : null)
-  .then(d => { if (d && d.prices) { market = d; CS = null; update(); if (tab === "risk") renderRisk(); } })
+  .then(d => { if (d && d.prices) { market = d; CS = null; update(); if (tab === "risk") renderRisk(); renderDataCheck(); } })
+  .catch(() => {});
+fetch("../data/status.json", {cache:"no-cache"})
+  .then(r => r.ok ? r.json() : null)
+  .then(d => { if (Array.isArray(d)) { status = d; renderDataCheck(); } })
   .catch(() => {});
 </script>
 <!-- Shared top bar (logo → home, account menu): /topbar.js in the hub repo -->
