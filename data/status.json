@@ -10,5 +10,11 @@
 "s": "ok",
 "m": "Added 2 Dec, 3 Dec.",
 "upto": 20261203
+},
+{
+"t": "2026-12-03 21:21",
+"s": "idle",
+"m": "No new day yet. Data up to 3 Dec.",
+"upto": 20261203
 }
 ]
