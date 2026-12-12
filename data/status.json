@@ -118,5 +118,11 @@
 "s": "ok",
 "m": "Added 11 Dec.",
 "upto": 20261211
+},
+{
+"t": "2026-12-12 12:02",
+"s": "warn",
+"m": "Yahoo's reply has no 11 Dec price for NIFTYBEES, JUNIORBEES, MON100, GOLDBEES, EBBETF0433, so new days can't be joined safely. Data stays up to 11 Dec.",
+"upto": 20261211
 }
 ]
