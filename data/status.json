@@ -1,11 +1,5 @@
 [
 {
-"t": "2026-12-05 15:20",
-"s": "ok",
-"m": "Added 4 Dec.",
-"upto": 20261204
-},
-{
 "t": "2026-12-08 08:27",
 "s": "idle",
 "m": "No new day yet. Data up to 4 Dec.",
@@ -357,6 +351,12 @@
 "t": "2027-01-02 11:30",
 "s": "ok",
 "m": "Filled 21 Dec to 1 Jan by hand from NSE closing prices (9 days).",
+"upto": 20270101
+},
+{
+"t": "2027-01-02 11:32",
+"s": "idle",
+"m": "No new day yet. Data up to 1 Jan.",
 "upto": 20270101
 }
 ]
