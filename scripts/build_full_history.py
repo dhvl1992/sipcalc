@@ -90,6 +90,8 @@ LR = np.log1p(R)
 out = {
     "updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
     "prices": prices,
+    "anchor": {"date": int(LR.index[-1].strftime("%Y%m%d")),      # closes of the last saved day; the daily job joins new days to it
+               "close": {t: round(float(close[ns(t)].loc[:LR.index[-1]].dropna().iloc[-1]), 4) for t in RISK_ETFS}},
     "returns": {
         "assets": RISK_ETFS,
         "scale": SCALE,

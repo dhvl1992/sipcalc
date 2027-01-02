@@ -4,7 +4,9 @@ Daily update of data/market.json (runs on GitHub Actions, see .github/workflows/
 Idea: market.json already holds our own history since 2011. Each run only ADDS new days.
   1. Download only the last few days from Yahoo (from our last saved day minus a week).
   2. Add a new day only if ALL 5 risk ETFs have a price for it. A half-blank day is not added;
-     it is tried again next run. Old days are never changed.
+     it is tried again next run (for WAIT_DAYS, then skipped). Old days are never changed.
+     New days are joined to our last saved day. Yahoo often drops that exact day from its reply,
+     so we keep our own copy of its closing prices ("anchor" in market.json) and use that instead.
   3. Update latest prices, but never move a price to an older date.
   4. Write one line about this run to data/status.json (the page shows it under the gear button).
 
@@ -18,6 +20,7 @@ import pandas as pd
 RISK_ETFS  = ["NIFTYBEES", "JUNIORBEES", "MON100", "GOLDBEES", "EBBETF0433"]
 PRICE_ONLY = ["LIQUIDBEES"]
 MAX_DAY    = 0.35            # a one-day move bigger than 35% = unadjusted split -> 0
+WAIT_DAYS  = 5               # a half-blank day older than this is skipped, so it can't block newer days
 OUT        = "data/market.json"
 STATUS     = "data/status.json"
 KEEP_RUNS  = 60              # status lines kept (about 3 weeks of 3 runs a day)
@@ -71,18 +74,32 @@ def update():
     risk_cols = [ns(t) for t in RISK_ETFS]
 
     # ---- 3. Add new complete days ----
-    if last not in adj.index or adj.loc[last, risk_cols].isna().any():
-        missing = [t for t in RISK_ETFS if last not in adj.index or pd.isna(adj.at[last, ns(t)])]
-        msg = f"Yahoo's reply has no {pretty(last)} price for {', '.join(missing)}, so new days can't be joined safely."
+    # Price on our last saved day: from Yahoo if it has it, else from our own saved copy (the anchor)
+    anchor = old.get("anchor", {})
+    prev = {}
+    for t in RISK_ETFS:
+        c = ns(t)
+        if last in adj.index and pd.notna(adj.at[last, c]):
+            prev[c] = float(adj.at[last, c])
+        elif anchor.get("date") == last and t in anchor["close"]:
+            # Yahoo lowers older adjusted prices after a dividend; take that ratio from the nearest earlier day
+            ratio = (adj[c] / close[c])[adj.index < last].dropna()
+            prev[c] = anchor["close"][t] * (float(ratio.iloc[-1]) if len(ratio) else 1.0)
+    missing = [t for t in RISK_ETFS if ns(t) not in prev]
+    if missing:
+        msg = f"No {pretty(last)} price for {', '.join(missing)} (not in Yahoo's reply, not in our anchor), so new days can't be joined safely."
         state, added, notes = "warn", [], []
     else:
         state, msg, added, notes = None, "", [], []
-        prev = adj.loc[last, risk_cols].astype(float)
+        prev = pd.Series(prev)[risk_cols]
         for d in [d for d in adj.index if d > last]:
             row = adj.loc[d, risk_cols]
             if row.isna().all():                       # empty row (holiday on Yahoo) -> skip
                 continue
             if row.isna().any():                       # half-blank day -> stop, try again next run
+                age = (now.date() - dt.datetime.strptime(str(d), "%Y%m%d").date()).days
+                if age > WAIT_DAYS:                    # waited enough -> skip; its move is counted in the next day
+                    continue
                 miss = [c.replace(".NS", "") for c in risk_cols if pd.isna(row[c])]
                 state, msg = "warn", f"{pretty(d)}: no price yet for {', '.join(miss)}. Will try again next run."
                 break
@@ -96,6 +113,8 @@ def update():
             R["dates"].append(int(d))
             added.append(int(d))
             prev = row.astype(float)
+        if added:
+            anchor = {"date": added[-1], "close": {t: round(float(close.at[added[-1], ns(t)]), 4) for t in RISK_ETFS}}
 
     # ---- 4. Latest prices (never go back to an older date) ----
     prices = old["prices"]
@@ -109,7 +128,7 @@ def update():
     # ---- 5. Write (only if something changed) ----
     old_text = open(OUT).read()
     out = {"updated": now.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
-           "prices": prices, "returns": R, "notes": old.get("notes", []) + notes}
+           "prices": prices, "anchor": anchor, "returns": R, "notes": old.get("notes", []) + notes}
     if added or json.dumps(prices) != json.dumps(json.loads(old_text)["prices"]):
         with open(OUT, "w") as f:
             json.dump(out, f, separators=(",", ":"))
