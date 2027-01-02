@@ -1,11 +1,5 @@
 [
 {
-"t": "2026-12-05 04:14",
-"s": "idle",
-"m": "No new day yet. Data up to 3 Dec.",
-"upto": 20261203
-},
-{
 "t": "2026-12-05 15:20",
 "s": "ok",
 "m": "Added 4 Dec.",
@@ -358,5 +352,11 @@
 "s": "warn",
 "m": "Yahoo's reply has no 18 Dec price for NIFTYBEES, JUNIORBEES, MON100, GOLDBEES, EBBETF0433, so new days can't be joined safely. Data stays up to 18 Dec.",
 "upto": 20261218
+},
+{
+"t": "2027-01-02 11:30",
+"s": "ok",
+"m": "Filled 21 Dec to 1 Jan by hand from NSE closing prices (9 days).",
+"upto": 20270101
 }
 ]
